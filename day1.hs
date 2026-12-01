@@ -8,18 +8,31 @@ import Data.List(List)
 
 inputFile = "input/day1input.txt"
 
-main :: IO()
-main = do
-        inp <- readFile inputFile
-        print (eval $ sortByValue $ countId (lines inp))
+-- main :: IO()
+-- main = do
+--         inp <- readFile inputFile
+--         print (productOf3 $ sortByValueDesc $ countId (lines inp))
 
 countId :: Ord a => [a] -> Map.Map a Int -- creates a map and counts the occurence of all the IDs
 countId [] = Map.empty
 countId (i:is) = Map.Strict.insertWith (+) i 1 (countId is)
 
-sortByValue m = List.sortBy (\(k1, v1) (k2, v2) -> v2 `compare` v1) $ Map.toList m -- sorts by value
+sortByValueDesc m = List.sortBy (\(k1, v1) (k2, v2) -> v2 `compare` v1) $ Map.toList m -- sorts by value
 
-eval :: [(String,Int)] -> Int
-eval lst = product $ map (read . fst) (take 3 lst) -- multiplies the 3 most frequent IDs
+productOf3 :: [(String,Int)] -> Int
+productOf3 lst = product $ map (read . fst) (take 3 lst) -- multiplies the 3 most frequent IDs
 
 -- Answer: 59343240
+
+----------------------------------------------------------
+-- Part 2
+inputFile2 = "input/day1inputPT2.txt"
+
+main :: IO()
+main = do
+        inp <- readFile inputFile
+        print (productOf3 $ sortByValueAsc $ countId (lines inp))
+
+sortByValueAsc m = List.sortBy (\(k1, v1) (k2, v2) -> v1 `compare` v2) $ Map.toList m -- sorts by value
+
+-- Answer: 305154080
