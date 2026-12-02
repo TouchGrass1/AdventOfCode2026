@@ -1,35 +1,37 @@
 import System.IO
 import Control.Monad
-import qualified Data.Map as Map
-import qualified Data.Map.Strict as Map.Strict
-import Data.Map(Map)
 import qualified Data.List as List
-import Data.List(List)
-import Data.Maybe as Maybe
-import Data.Maybe(Maybe)
+import Data.List (foldl', sortOn)
+import Data.Ord (Down(..))
 
-waypoints = ['r', 'o', 'y', 'g', 'b', 'v']
-wayptsMap = Map.fromList [('r', 1), ('o', 2), ('y', 3), ('g', 4), ('b', 5), ('v', 6)]
--- if the next number is greater you add the difference to the distance
--- if the next number is <= then you 6 - abs difference
 inputPath = "input/day2input.txt"
 
-toInt :: [Char] -> [Int]
-toInt cs = map (\c -> Maybe.fromJust(Map.lookup c wayptsMap)) cs
+toInt :: Char -> Int
+toInt 'o' = 1
+toInt 'y' = 2
+toInt 'g' = 3
+toInt 'b' = 4
+toInt 'v' = 5
+toInt 'r' = 6
+
+
+-- if the next number is greater you add the difference to the distance
+-- if the next number is <= then you 6 - abs difference
 
 count :: [Int] -> Int
-count (c:c':cs) = dist c c' + count (c':cs) -- [rb]
+count (c:c':cs) = dist c c' + count (c':cs)
+    where
+        dist x y = (y - x - 1) `mod` 6 + 1
 count _ = 0
-
-dist :: Int -> Int -> Int
-dist x y
-    | x < y = y - x
-    | otherwise = 6 + y - x
-
-
 
 main :: IO()
 main = do
-        inp <- readFile inputPath
-        -- let inp = "rbv\n"
-        print (count (toInt ('r':head (lines inp))))
+        inp <- takeWhile (/= '\n') <$> readFile inputPath
+        let nums = sortOn Down . map toInt $ ('r':inp)
+        print (count nums)
+
+-- Optimizations
+-- reverse $ sort is slower than sortOn Down (down just reverses the comparison so 2 < 5 = True but Down (2<5) = Falsee, hence in desc order)
+-- because reverse and sort requires two passes while sortOn Down requires one
+
+-- part 2 answer = 5749
