@@ -1,68 +1,62 @@
-import System.IO
-import Data.Set (Set)
-import qualified Data.Set as Set
-import qualified Data.List as List
-import Data.Array as Array
+import Data.Array (Array, assocs, bounds, listArray, (!))
+import Data.IntSet (IntSet)
+import qualified Data.IntSet as IntSet
+import Data.List (tails)
 
 type Tree = Char
-type Forrest = [[Tree]]
+type Forest = [[Tree]]
+type DistGrid = Array (Int, Int) IntSet
 
 inputFile = "input/day3input.txt"
 
 main :: IO()
 main = do
         inp <- readFile inputFile
-        print (count $ toArray $ distances $ lines inp)
-
+        print $ solve $ lines inp
+        where
+            solve :: Forest -> Int
+            solve = count . toGrid . distances
 
 -- distances: maps over each row, counting the distance to the next tree from the current tree, if it is a '.' or no more trees, d = 0
-distances :: Forrest -> [[Set Int]]
-distances forrest = map go forrest
+distances :: Forest -> [[IntSet]]
+distances = map rowDists
     where
-        go :: [Tree] -> [Set Int]
-        go [] = []
-        go ('#':ts) = gap ts 0 : go ts
-        go ('.':ts) = Set.empty : go ts
+        rowDists :: [Tree] -> [IntSet]
+        rowDists row =
+              [ case t of
+                  '#' -> IntSet.fromList [d | (d, '#') <- zip [1..] rest] -- creates a list of pairs eg rest = ".#": zip [1..] ".#" --> [(1, '.'), (2, '#')], then only extracts the d that matches to a '#'
+                  _   -> IntSet.empty
+              | (t : rest) <- tails row -- tails "#.#" == ["#.#", ".#", "#", ""]
+              ]
 
-gap :: [Tree] -> Int -> Set Int
-gap [] acc        = Set.empty
-gap ('#': ts) acc = Set.insert (acc + 1) (gap ts (acc + 1))
-gap ('.': ts) acc = gap ts (acc + 1)
-
--- for j in forrest.indices:
+-- for j in Forest.indices:
 --  for i in row.indices:
 --      for d in row[i]:
---          if d `member` forrest[j+d][i] then sum += 1
+--          if d `member` Forest[j+d][i] then sum += 1
 --          else pass
 
--- [[Set Int]]
+-- [[IntSet]]
 -- [[Set (1), empty] = 1
 --  [Set (1), empty]] = 0
 -- --> [1, 0]
 
-toArray :: [[a]] -> Array (Int, Int) a
-toArray vss
-  = array ((1,1), (w,h))
-    [ ((x,y), v)
-    | (y, vs) <- zip [1..] vss
-    , (x, v) <- zip [1..] vs
-    ]
+toGrid :: [[a]] -> Array (Int, Int) a
+toGrid [] = listArray ((1, 1), (0, 0)) []
+toGrid rows@(firstRow : _) = listArray ((1, 1), (h, w)) (concat rows)
   where
-    w = case vss of
-      [] -> 0
-      vs:_ -> length vs
-    h = length vss
+    h = length rows
+    w = length firstRow
 
-count :: Array (Int, Int) (Set Int) -> Int
-count dists = length
+count :: DistGrid -> Int
+count grid = length
     [ 1
-    | ((i, j), ds) <- Array.assocs dists   -- loop i and j
-    , d <- Set.toList ds                   -- loop thriugh sets
-    , j + d <= h                           -- checks bounds
-    , d `Set.member` (dists ! (i, j + d))  -- checks if d[i][j+d] contains d
+    | ((r, c), ds) <- assocs grid          -- loop i and j
+    , d <- IntSet.toList ds                -- loop thriugh sets
+    , r + d <= h                           -- checks bounds
+    , d `IntSet.member` (grid ! (r + d, c))  -- checks if d[i][j+d] contains d
     ]
     where
-    (_, (_, h)) = Array.bounds dists
+    (_, (h, _)) = bounds grid
 
 ----------------------------
 -- part 2
