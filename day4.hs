@@ -7,8 +7,8 @@ colours = ['r', 'o', 'y', 'g', 'b', 'v']
 
 main :: IO()
 main = do
-        inp <- lines <$> readFile inputPath
-        print (sum (map (\i -> findMin i 1) inp))
+        inp <- concat . lines <$> readFile inputPath
+        print (findMin inp 1)
 
 -- if they are all the same (eg "rr") then return the option
 -- (rbrb) check if all even and odds are equal
